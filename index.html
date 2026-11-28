@@ -269,9 +269,16 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
   /* ---------- Motores de traducción ---------- */
   const chromeTranslators = {};
   const hasChromeTr = 'Translator' in self;
+  // Algunos navegadores exponen la API pero nunca responden: siempre con límite de tiempo.
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+  const chromeAvail = {};
   async function chromeAvailable(from, to) {
     if (!hasChromeTr) return false;
-    try { const a = await Translator.availability({ sourceLanguage: from, targetLanguage: to }); return a !== 'unavailable'; } catch (e) { return false; }
+    const key = from + '>' + to;
+    if (key in chromeAvail) return chromeAvail[key];
+    try { const a = await withTimeout(Translator.availability({ sourceLanguage: from, targetLanguage: to }), 1500); chromeAvail[key] = a !== 'unavailable'; }
+    catch (e) { chromeAvail[key] = false; }
+    return chromeAvail[key];
   }
   async function getChromeTranslator(from, to) {
     const key = from + '>' + to;
@@ -286,12 +293,18 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
   // Prepara los traductores de Chrome dentro de un clic (Chrome exige un gesto del usuario para descargar el modelo).
   function warmChrome() {
     if (!hasChromeTr || settings.engine === 'openai' || settings.engine === 'free') return;
+    if (chromeAvail['es>en'] === false && chromeAvail['en>es'] === false) return;
     getChromeTranslator('es', 'en').catch(() => {});
     getChromeTranslator('en', 'es').catch(() => {});
   }
-  async function trChrome(text, from, to) { const t = await getChromeTranslator(from, to); return t.translate(text); }
+  async function trChrome(text, from, to) {
+    try {
+      const t = await withTimeout(getChromeTranslator(from, to), 15000);
+      return await withTimeout(t.translate(text), 5000);
+    } catch (e) { chromeAvail[from + '>' + to] = false; throw e; }
+  }
   async function trOpenAI(text, from, to) {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    const res = await withTimeout(fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + settings.oaKey },
       body: JSON.stringify({
@@ -301,14 +314,14 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
           { role: 'user', content: text }
         ]
       })
-    });
+    }), 10000);
     if (!res.ok) throw new Error('OpenAI ' + res.status);
     const j = await res.json();
     return (j.choices && j.choices[0] && j.choices[0].message.content || '').trim();
   }
   async function trFree(text, from, to) {
     const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + from + '|' + to;
-    const res = await fetch(url);
+    const res = await withTimeout(fetch(url), 10000);
     if (!res.ok) throw new Error('MyMemory ' + res.status);
     const j = await res.json();
     if (j.responseStatus && Number(j.responseStatus) !== 200) throw new Error('MyMemory ' + j.responseStatus);
