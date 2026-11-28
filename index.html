@@ -280,13 +280,13 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
     catch (e) { chromeAvail[key] = false; }
     return chromeAvail[key];
   }
-  async function getChromeTranslator(from, to) {
+  const chromeReady = {};
+  function getChromeTranslator(from, to) {
     const key = from + '>' + to;
     if (!chromeTranslators[key]) {
-      chromeTranslators[key] = Translator.create({
-        sourceLanguage: from, targetLanguage: to,
-        monitor(m) { m.addEventListener('downloadprogress', (e) => setStatus('Descargando idioma ' + Math.round(e.loaded * 100) + '%…')); }
-      }).catch((err) => { delete chromeTranslators[key]; throw err; });
+      chromeTranslators[key] = Translator.create({ sourceLanguage: from, targetLanguage: to })
+        .then((t) => { chromeReady[key] = t; return t; })
+        .catch((err) => { delete chromeTranslators[key]; throw err; });
     }
     return chromeTranslators[key];
   }
@@ -298,10 +298,13 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
     getChromeTranslator('en', 'es').catch(() => {});
   }
   async function trChrome(text, from, to) {
+    const key = from + '>' + to;
     try {
-      const t = await withTimeout(getChromeTranslator(from, to), 15000);
-      return await withTimeout(t.translate(text), 5000);
-    } catch (e) { chromeAvail[from + '>' + to] = false; throw e; }
+      // Si el idioma aún se está descargando, no se espera: otro motor traduce mientras tanto.
+      const t = chromeReady[key] || (settings.engine === 'chrome' ? await withTimeout(getChromeTranslator(from, to), 20000) : null);
+      if (!t) { if (hasChromeTr) getChromeTranslator(from, to).catch(() => {}); throw new Error('chrome-not-ready'); }
+      return await withTimeout(t.translate(text), 4000);
+    } catch (e) { if (e.message !== 'chrome-not-ready') chromeAvail[key] = false; throw e; }
   }
   async function trOpenAI(text, from, to) {
     const res = await withTimeout(fetch('https://api.openai.com/v1/chat/completions', {
@@ -333,7 +336,8 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
     if (e === 'openai') return ['openai'];
     if (e === 'free') return ['free'];
     const order = [];
-    if (await chromeAvailable(from, to)) order.push('chrome');
+    if (chromeReady[from + '>' + to]) order.push('chrome');
+    else if (await chromeAvailable(from, to)) getChromeTranslator(from, to).catch(() => {});
     if (settings.oaKey) order.push('openai');
     order.push('free');
     return order;
@@ -359,6 +363,7 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
   async function initEngineChip() {
     const order = await engineOrder('es', 'en');
     $('engineChip').textContent = 'Motor: ' + ENGINE_NAMES[order[0]];
+    $('engineChip').className = 'chip';
   }
 
   /* ---------- Voz (TTS) ---------- */
