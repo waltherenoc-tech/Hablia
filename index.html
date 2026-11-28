@@ -99,12 +99,42 @@ dialog::backdrop{background:rgba(5,6,12,.65)}
 .hist-item .tr{color:var(--muted);margin-top:6px}
 .hist-item .meta{font-size:12px;color:var(--quiet);margin-top:6px}
 .engine-ok{color:var(--ok)}.engine-warn{color:var(--warn)}
+
+/* Profesor IA */
+.tutor{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.tutor-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.tutor-bar .grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.chat{display:flex;flex-direction:column;gap:12px;min-height:300px;max-height:52vh;overflow-y:auto;padding-right:4px}
+.bub{max-width:min(620px,88%);border-radius:18px;padding:14px 16px;line-height:1.5;overflow-wrap:anywhere}
+.bub.me{align-self:flex-end;background:var(--panel2);border-bottom-right-radius:6px}
+.bub.ai{align-self:flex-start;background:var(--panel3);border-bottom-left-radius:6px}
+.bub .who{display:block;font-size:12px;font-weight:600;letter-spacing:.05em;margin-bottom:6px}
+.bub.me .who{color:var(--blueText)}.bub.ai .who{color:var(--violetText)}
+.bub .txt{margin:0;font-size:17px;color:var(--strong)}
+.bub .es{margin:8px 0 0;font-size:15px;color:var(--muted)}
+.bub .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.mini{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;font-size:13px;color:var(--text)}
+.fix{align-self:flex-end;max-width:min(620px,88%);border:1px solid var(--line2);border-left:0;border-radius:16px;padding:12px 14px;background:var(--panel)}
+.fix .lbl{font-size:12px;font-weight:600;color:var(--warn);letter-spacing:.05em}
+.fix .good{margin:6px 0 0;font-size:17px;color:var(--strong);font-weight:600}
+.fix .why{margin:6px 0 0;font-size:15px;color:var(--muted);line-height:1.5}
+.fix .res{margin:8px 0 0;font-size:14px}
+.ok-note{align-self:flex-end;font-size:13px;color:var(--ok)}
+.composer{display:flex;gap:10px;align-items:center}
+.composer input{flex:1;min-width:0;min-height:52px;padding:12px 16px;border-radius:999px;border:1px solid var(--line2);background:var(--panel2);font-size:16px}
+.composer .mic{width:56px;height:56px;flex:none}
+.typing{align-self:flex-start;font-size:14px;color:var(--quiet)}
 footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:center;line-height:1.6}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:640px){
   .wrap{padding:0 12px}
   .tabs{width:100%;justify-content:space-between;order:3}
-  .tab{flex:1;padding:10px 8px}
+  .tab{flex:1;padding:10px 4px;font-size:13px;white-space:nowrap}
+  .composer{flex-wrap:wrap}
+  .composer input{flex:1 1 100%}
+  .composer .primary{flex:1;min-height:56px}
+  .chat{max-height:46vh}
   .side{min-height:300px;padding:14px}
   .feed{max-height:34vh}
   .talk{min-height:64px;font-size:17px}
@@ -121,6 +151,7 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
       <button class="tab" role="tab" id="tab-live" aria-controls="view-live" aria-selected="true">En vivo</button>
       <button class="tab" role="tab" id="tab-duo" aria-controls="view-duo" aria-selected="false">Presencial</button>
       <button class="tab" role="tab" id="tab-ear" aria-controls="view-live" aria-selected="false">Auriculares</button>
+      <button class="tab" role="tab" id="tab-tutor" aria-controls="view-tutor" aria-selected="false">Profesor IA</button>
     </div>
     <div class="tools">
       <button class="icon-btn" id="btnHistory" aria-label="Historial"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
@@ -177,6 +208,31 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
         <span class="mic-label" id="micLiveLabel">Toca para empezar</span>
       </div>
       <div class="row"><button class="ghost danger" id="btnClearLive">Borrar conversación</button></div>
+    </div>
+  </section>
+
+
+  <!-- PROFESOR IA -->
+  <section id="view-tutor" class="hidden" role="tabpanel" aria-labelledby="tab-tutor">
+    <div id="tutorKey" class="notice hidden"><strong>El profesor IA necesita una clave de OpenAI.</strong> Ábrela en Ajustes (el engrane) y pégala en "Clave de API de OpenAI". Cada conversación cuesta unos centavos. <button class="mini" id="tutorOpenSettings" style="margin-left:6px">Abrir Ajustes</button></div>
+    <div class="tutor">
+      <div class="tutor-bar">
+        <div class="grp">
+          <label class="sr" for="tLevel">Nivel</label>
+          <select class="sel" id="tLevel"><option value="A1">A1 Principiante</option><option value="A2">A2 Básico</option><option value="B1" selected>B1 Intermedio</option><option value="B2">B2 Intermedio avanzado</option><option value="C1">C1 Avanzado</option><option value="C2">C2 Experto</option></select>
+          <label class="sr" for="tScene">Situación</label>
+          <select class="sel" id="tScene"><option value="free conversation about everyday life">Conversación libre</option><option value="ordering food at a restaurant">Restaurante</option><option value="traveling: airport, hotel and directions">Viajes</option><option value="a job interview">Entrevista de trabajo</option><option value="a business meeting with a client">Negocios</option><option value="shopping at a store">De compras</option><option value="a visit to the doctor">Con el doctor</option></select>
+          <button class="ghost" id="tNew">Nueva conversación</button>
+        </div>
+        <div class="stats"><span class="chip" id="tStatTurns">0 frases</span><span class="chip" id="tStatScore">Precisión: —</span></div>
+      </div>
+      <div class="chat" id="tChat" aria-live="polite"><p class="empty">Elige tu nivel y una situación, y toca "Nueva conversación". El profesor te habla en inglés y te corrige en español.</p></div>
+      <div class="composer">
+        <label class="sr" for="tInput">Escribe en inglés</label>
+        <input type="text" id="tInput" placeholder="Escribe o toca el micrófono y habla en inglés…" autocomplete="off">
+        <button class="mic" id="tMic" aria-pressed="false" aria-label="Hablar en inglés"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="primary" id="tSend">Enviar</button>
+      </div>
     </div>
   </section>
 
@@ -597,11 +653,168 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
     if (map[ev.error]) { wantLive = false; setLiveUi(false); setStatus(map[ev.error], false); }
   }
 
+
+  /* ---------- Profesor IA ---------- */
+  const tStats = Object.assign({ turns: 0, scoreSum: 0, scored: 0 }, store.get('tutorStats', {}));
+  let tHistory = [], tBusy = false, tRec = null;
+  function tutorCheckKey() { $('tutorKey').classList.toggle('hidden', !!settings.oaKey); }
+  function tutorStats() {
+    $('tStatTurns').textContent = tStats.turns + (tStats.turns === 1 ? ' frase' : ' frases');
+    $('tStatScore').textContent = 'Precisión: ' + (tStats.scored ? Math.round(tStats.scoreSum / tStats.scored) + '%' : '—');
+  }
+  function tEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function tScroll() { const c = $('tChat'); c.scrollTop = c.scrollHeight; }
+  function tSystemPrompt() {
+    return 'You are Hablia, a warm and patient English teacher for a native Spanish speaker. The student level is CEFR ' + $('tLevel').value +
+      '. Practice scenario: ' + $('tScene').value + '. Stay in the scenario and keep the conversation going in English, adapted to the level (A1-A2: very short, simple sentences and common words; C1-C2: natural, rich English). ' +
+      'On every turn: (1) check the student\'s last message for grammar, vocabulary, word order or word-choice mistakes, ignoring capitalization and punctuation; (2) reply naturally in English in at most 3 short sentences and end with a question so the student keeps talking. ' +
+      'Respond ONLY with a JSON object: {"reply": string in English, "reply_es": string (Spanish translation of reply), "corrected": string or null (the student\'s full sentence corrected; null if it had no real mistakes), "explanation": string or null (short, friendly explanation in Spanish of each mistake; null if none), "tip": string or null (optional one-line tip in Spanish about a useful expression or pronunciation), "score": integer 0-100 (quality of the student\'s English in the last message; 100 if no mistakes)}.';
+  }
+  async function tutorCall(userText) {
+    const msgs = [{ role: 'system', content: tSystemPrompt() }].concat(tHistory.slice(-12));
+    msgs.push({ role: 'user', content: userText });
+    const res = await withTimeout(fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + settings.oaKey },
+      body: JSON.stringify({ model: settings.oaModel || 'gpt-4o-mini', temperature: 0.6, response_format: { type: 'json_object' }, messages: msgs })
+    }), 25000);
+    if (res.status === 401) throw new Error('La clave de OpenAI no es válida. Revísala en Ajustes.');
+    if (res.status === 429) throw new Error('OpenAI rechazó la petición por límite o saldo. Revisa tu cuenta de OpenAI.');
+    if (!res.ok) throw new Error('OpenAI respondió con error ' + res.status + '.');
+    const j = await res.json();
+    const raw = (j.choices && j.choices[0] && j.choices[0].message.content) || '{}';
+    let data; try { data = JSON.parse(raw); } catch (e) { data = { reply: raw }; }
+    return data;
+  }
+  function tutorAiBubble(d) {
+    const b = tEl('div', 'bub ai'); b.appendChild(tEl('span', 'who', 'PROFESOR'));
+    b.appendChild(tEl('p', 'txt', d.reply || ''));
+    const es = tEl('p', 'es hidden', d.reply_es || ''); b.appendChild(es);
+    if (d.tip) b.appendChild(tEl('p', 'es', 'Consejo: ' + d.tip));
+    const acts = tEl('div', 'acts');
+    const play = tEl('button', 'mini', 'Escuchar'); play.type = 'button'; play.addEventListener('click', () => speak(d.reply, 'en'));
+    const tr = tEl('button', 'mini', 'Ver en español'); tr.type = 'button';
+    tr.addEventListener('click', () => { const h = es.classList.toggle('hidden'); tr.textContent = h ? 'Ver en español' : 'Ocultar español'; if (!h) tScroll(); });
+    if (d.reply_es) acts.append(play, tr); else acts.append(play);
+    b.appendChild(acts); $('tChat').appendChild(b); tScroll();
+  }
+  function wordsOf(t) { return (t || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean); }
+  function similarity(target, said) {
+    const a = wordsOf(target), b = wordsOf(said); if (!a.length) return { pct: 0, missed: [] };
+    const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+    for (let i = 1; i <= a.length; i++) for (let k = 1; k <= b.length; k++)
+      dp[i][k] = a[i - 1] === b[k - 1] ? dp[i - 1][k - 1] + 1 : Math.max(dp[i - 1][k], dp[i][k - 1]);
+    const set = new Set(b);
+    return { pct: Math.round(dp[a.length][b.length] / Math.max(a.length, b.length) * 100), missed: a.filter(w => !set.has(w)) };
+  }
+  function practice(sentence, resEl, btn) {
+    if (!SR) { resEl.textContent = 'Este navegador no tiene reconocimiento de voz.'; return; }
+    tutorStopMic(); stopRec(); if (hasTTS) speechSynthesis.cancel();
+    const r = new SR(); r.lang = 'en-US'; r.interimResults = false; r.continuous = false;
+    let said = '';
+    btn.textContent = 'Escuchando… dila en voz alta'; btn.disabled = true; setStatus('Escuchando tu pronunciación', true);
+    r.onresult = (ev) => { said = ev.results[0][0].transcript; };
+    r.onerror = (ev) => { resEl.textContent = ev.error === 'not-allowed' ? 'Permiso de micrófono denegado.' : 'No te escuché bien. Intenta otra vez.'; };
+    r.onend = () => {
+      btn.textContent = 'Practicar otra vez'; btn.disabled = false; setStatus('Micrófono apagado', false);
+      if (!said) { if (!resEl.textContent) resEl.textContent = 'No te escuché. Intenta otra vez.'; return; }
+      const s2 = similarity(sentence, said);
+      const verdict = s2.pct >= 90 ? '¡Excelente!' : s2.pct >= 70 ? 'Muy bien, casi perfecto.' : 'Sigue practicando.';
+      resEl.textContent = 'Se entendió: "' + said + '" · ' + s2.pct + '% · ' + verdict + (s2.missed.length && s2.pct < 100 ? ' Repasa: ' + s2.missed.slice(0, 5).join(', ') + '.' : '');
+      resEl.style.color = s2.pct >= 70 ? 'var(--ok)' : 'var(--warn)';
+    };
+    try { r.start(); } catch (e) { btn.disabled = false; }
+  }
+  function tutorFixCard(d) {
+    if (!d.corrected) { $('tChat').appendChild(tEl('p', 'ok-note', '✓ Correcto')); return; }
+    const c = tEl('div', 'fix');
+    c.appendChild(tEl('span', 'lbl', 'MEJOR DICHO'));
+    c.appendChild(tEl('p', 'good', d.corrected));
+    if (d.explanation) c.appendChild(tEl('p', 'why', d.explanation));
+    const acts = tEl('div', 'acts');
+    const play = tEl('button', 'mini', 'Escuchar'); play.type = 'button'; play.addEventListener('click', () => speak(d.corrected, 'en'));
+    const prac = tEl('button', 'mini', 'Practicar esta frase'); prac.type = 'button';
+    const res = tEl('p', 'res');
+    prac.addEventListener('click', () => practice(d.corrected, res, prac));
+    acts.append(play, prac); c.append(acts, res); $('tChat').appendChild(c);
+  }
+  async function tutorSend(text, conf) {
+    text = (text || '').trim();
+    if (!text || tBusy) return;
+    if (!settings.oaKey) { tutorCheckKey(); return; }
+    clearEmpty($('tChat'));
+    const me = tEl('div', 'bub me'); me.appendChild(tEl('span', 'who', 'TÚ'));
+    me.appendChild(tEl('p', 'txt', text));
+    if (conf != null) me.appendChild(tEl('p', 'es', 'Claridad de tu voz: ' + Math.round(conf * 100) + '%'));
+    $('tChat').appendChild(me);
+    await tutorTurn(text, true);
+  }
+  async function tutorTurn(text, isStudent) {
+    tBusy = true; $('tSend').disabled = true;
+    const typing = tEl('p', 'typing', 'El profesor está escribiendo…'); $('tChat').appendChild(typing); tScroll();
+    try {
+      const d = await tutorCall(text);
+      typing.remove();
+      if (isStudent) {
+        tutorFixCard(d);
+        tStats.turns++; if (typeof d.score === 'number') { tStats.scoreSum += Math.max(0, Math.min(100, d.score)); tStats.scored++; }
+        store.set('tutorStats', tStats); tutorStats();
+      }
+      tHistory.push({ role: 'user', content: text }, { role: 'assistant', content: JSON.stringify(d) });
+      tutorAiBubble(d);
+      if (d.reply) speak(d.reply, 'en');
+    } catch (err) {
+      typing.remove();
+      const e = tEl('p', 'notice', err.message === 'timeout' ? 'El profesor tardó demasiado. Revisa tu conexión e intenta otra vez.' : err.message);
+      $('tChat').appendChild(e); tScroll();
+    } finally { tBusy = false; $('tSend').disabled = false; }
+  }
+  function tutorNew() {
+    if (!settings.oaKey) { tutorCheckKey(); return; }
+    tHistory = []; $('tChat').textContent = ''; if (hasTTS) speechSynthesis.cancel();
+    tutorTurn('[START] Greet me and start the practice scenario with a first question. Set corrected, explanation and score to null.', false);
+  }
+  function tutorStopMic() {
+    if (tRec) { try { tRec.onend = null; tRec.abort(); } catch (e) {} tRec = null; }
+    const m = $('tMic'); if (m) { m.classList.remove('on'); m.setAttribute('aria-pressed', 'false'); }
+  }
+  $('tMic').addEventListener('click', () => {
+    if (!SR) return;
+    if (tRec) { try { tRec.stop(); } catch (e) {} return; }
+    stopRec(); if (hasTTS) speechSynthesis.cancel();
+    const r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.continuous = false; tRec = r;
+    let finalText = '', conf = null;
+    $('tMic').classList.add('on'); $('tMic').setAttribute('aria-pressed', 'true'); setStatus('Escuchándote en inglés…', true);
+    r.onresult = (ev) => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) { finalText += ev.results[i][0].transcript; conf = ev.results[i][0].confidence || conf; }
+        else interim += ev.results[i][0].transcript;
+      }
+      $('tInput').value = (finalText + ' ' + interim).trim();
+    };
+    r.onerror = (ev) => handleRecError(ev);
+    r.onend = () => {
+      tRec = null; $('tMic').classList.remove('on'); $('tMic').setAttribute('aria-pressed', 'false'); setStatus('Micrófono apagado', false);
+      const t = (finalText || $('tInput').value).trim(); $('tInput').value = '';
+      if (t) tutorSend(t, conf);
+    };
+    try { r.start(); } catch (e) { tutorStopMic(); }
+  });
+  $('tSend').addEventListener('click', () => { const v = $('tInput').value; $('tInput').value = ''; tutorSend(v, null); });
+  $('tInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('tSend').click(); } });
+  $('tNew').addEventListener('click', tutorNew);
+  $('tutorOpenSettings').addEventListener('click', () => $('btnSettings').click());
+  tutorStats();
+
   /* ---------- Pestañas ---------- */
   function setMode(mode) {
-    ['duo', 'live', 'ear'].forEach(m => $('tab-' + m).setAttribute('aria-selected', m === mode));
+    ['duo', 'live', 'ear', 'tutor'].forEach(m => $('tab-' + m).setAttribute('aria-selected', m === mode));
     $('view-duo').classList.toggle('hidden', mode !== 'duo');
-    $('view-live').classList.toggle('hidden', mode === 'duo');
+    $('view-live').classList.toggle('hidden', mode !== 'live' && mode !== 'ear');
+    $('view-tutor').classList.toggle('hidden', mode !== 'tutor');
+    if (mode === 'tutor') tutorCheckKey();
+    tutorStopMic();
     $('view-live').setAttribute('aria-labelledby', 'tab-' + (mode === 'ear' ? 'ear' : 'live'));
     $('earNotice').classList.toggle('hidden', mode !== 'ear');
     if (mode === 'ear') { $('srcLang').value = 'en'; $('dstLang').value = 'es'; $('speakOut').checked = true; }
@@ -612,6 +825,7 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
   $('tab-duo').addEventListener('click', () => setMode('duo'));
   $('tab-live').addEventListener('click', () => setMode('live'));
   $('tab-ear').addEventListener('click', () => setMode('ear'));
+  $('tab-tutor').addEventListener('click', () => setMode('tutor'));
   document.querySelector('.tabs').addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     const tabs = [...document.querySelectorAll('.tab')]; const i = tabs.indexOf(document.activeElement); if (i < 0) return;
@@ -632,7 +846,7 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
     settings.voiceEs = $('voiceEs').value; settings.voiceEn = $('voiceEn').value; settings.rate = Number($('rate').value);
     const wasSaving = settings.saveHist; settings.saveHist = $('saveHist').checked;
     if (settings.saveHist && !wasSaving) store.set('history', store.get('history', []).concat(session));
-    store.set('settings', settings); initEngineChip();
+    store.set('settings', settings); initEngineChip(); tutorCheckKey();
   });
   $('btnHistory').addEventListener('click', () => { renderHistory(); $('dlgHistory').showModal(); });
   $('histClose').addEventListener('click', () => $('dlgHistory').close());
@@ -646,7 +860,7 @@ footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:cen
 
   /* ---------- Inicio ---------- */
   const startMode = store.get('mode2', 'live');
-  setMode(['duo', 'live', 'ear'].includes(startMode) ? startMode : 'live');
+  setMode(['duo', 'live', 'ear', 'tutor'].includes(startMode) ? startMode : 'live');
   initEngineChip();
   document.addEventListener('visibilitychange', () => { if (document.hidden && duoSide) { stopRec(); duoSide = null; duoButtons(null); } });
 })();
