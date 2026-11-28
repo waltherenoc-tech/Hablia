@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hablia — Traductor de voz en vivo</title>
+<meta name="description" content="Traductor de voz en tiempo real español ⇄ inglés con subtítulos, modo presencial y modo auriculares.">
+<meta name="theme-color" content="#0A0B14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A0B14;--panel:#11131F;--panel2:#161A2C;--panel3:#1A1630;--line:#23263A;--line2:#2A2E45;
+  --text:#E8EAF2;--strong:#FFFFFF;--muted:#A9AEC4;--quiet:#8A90A8;
+  --blue:#4F7CFF;--violet:#8B5CF6;--blueText:#7C9BFF;--violetText:#A78BFA;
+  --grad:linear-gradient(135deg,#4F7CFF,#8B5CF6);--rec:#F87171;--ok:#34D399;--warn:#FBBF24;
+}
+[data-theme="light"]{
+  --bg:#F6F7FB;--panel:#FFFFFF;--panel2:#EEF2FF;--panel3:#F3EEFF;--line:#E2E5EF;--line2:#D5D9E6;
+  --text:#2A2E45;--strong:#0A0B14;--muted:#555B75;--quiet:#6B7190;--blueText:#3657D6;--violetText:#6D3FD6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--blueText)}
+:focus-visible{outline:3px solid var(--blueText);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 0}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;color:var(--strong)}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center}
+.tabs{display:flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;flex-wrap:wrap}
+.tab{border:0;background:transparent;color:var(--muted);font-weight:600;font-size:14px;padding:10px 16px;border-radius:999px;min-height:44px}
+.tab[aria-selected="true"]{background:var(--grad);color:#fff}
+.tools{display:flex;gap:8px;align-items:center}
+.icon-btn{width:44px;height:44px;border-radius:999px;border:1px solid var(--line2);background:transparent;display:grid;place-items:center;color:var(--text)}
+.chip{font-size:13px;color:var(--quiet);padding:8px 12px;border:1px solid var(--line);border-radius:999px;white-space:nowrap}
+.status{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 16px;margin-bottom:16px}
+.status-left{display:flex;align-items:center;gap:10px;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;background:#4B5068;flex:none}
+.dot.live{background:var(--rec);box-shadow:0 0 0 0 rgba(248,113,113,.6);animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(248,113,113,.55)}70%{box-shadow:0 0 0 10px rgba(248,113,113,0)}100%{box-shadow:0 0 0 0 rgba(248,113,113,0)}}
+.notice{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--muted);margin-bottom:16px;line-height:1.5}
+.notice strong{color:var(--strong)}
+.hidden{display:none!important}
+
+/* Conversación */
+.duo{display:flex;flex-wrap:wrap;gap:16px}
+.side{flex:1 1 380px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:14px;min-height:420px}
+.side.flipped{transform:rotate(180deg)}
+.side-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.side-head h2{margin:0;font-size:13px;letter-spacing:.06em;font-weight:600}
+.side.a h2{color:var(--blueText)}.side.b h2{color:var(--violetText)}
+.feed{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;max-height:52vh;padding-right:4px}
+.msg{border-radius:16px;padding:14px 16px;background:var(--panel2)}
+.side.b .msg,.msg.b{background:var(--panel3)}
+.msg .orig{margin:0;font-size:clamp(17px,2.2vw,21px);line-height:1.4;color:var(--strong);overflow-wrap:anywhere}
+.msg .tr{margin:8px 0 0;font-size:16px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.msg .meta{margin:8px 0 0;font-size:12px;color:var(--quiet)}
+.msg.interim .orig{opacity:.7;font-style:italic}
+.msg.out .orig{font-size:clamp(19px,2.6vw,24px)}
+.empty{margin:auto;text-align:center;color:var(--quiet);font-size:15px;max-width:280px;line-height:1.5}
+.talk{border:0;border-radius:20px;min-height:72px;padding:14px 18px;font-size:18px;font-weight:600;color:#fff;background:var(--grad);display:flex;align-items:center;justify-content:center;gap:12px}
+.side.b .talk{background:linear-gradient(135deg,#8B5CF6,#4F7CFF)}
+.talk.on{background:var(--rec)!important}
+.talk[disabled]{opacity:.5;cursor:not-allowed}
+
+/* En vivo / Auriculares */
+.live{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.langbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.sel{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);font-weight:600}
+.feed.big{max-height:50vh;min-height:280px}
+.mic-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0}
+.mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--line);display:grid;place-items:center;transition:transform .15s}
+.mic.on{background:var(--grad);box-shadow:0 0 0 12px rgba(107,115,247,.18)}
+.mic:active{transform:scale(.96)}
+.mic-label{font-size:15px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ghost{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--line2);background:transparent;font-size:15px;color:var(--text)}
+.ghost.danger{color:#FCA5A5;border-color:#5A2A35}
+[data-theme="light"] .ghost.danger{color:#B42318;border-color:#F2C2BD}
+
+/* Diálogos */
+dialog{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px)}
+dialog::backdrop{background:rgba(5,6,12,.65)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;max-height:calc(100vh - 40px)}
+.dlg h2{margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px;color:var(--strong)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.field .lbl{font-size:14px;font-weight:600;color:var(--strong)}
+.field small{font-size:13px;color:var(--quiet);line-height:1.45}
+.field input[type=text],.field input[type=password],.field select{min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.check input{width:20px;height:20px;margin-top:2px}
+.dlg-foot{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.primary{min-height:44px;padding:10px 20px;border-radius:999px;border:0;background:var(--grad);color:#fff;font-weight:600}
+.hist-item{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.hist-item p{margin:0}
+.hist-item .tr{color:var(--muted);margin-top:6px}
+.hist-item .meta{font-size:12px;color:var(--quiet);margin-top:6px}
+.engine-ok{color:var(--ok)}.engine-warn{color:var(--warn)}
+footer.foot{padding:28px 0 40px;font-size:13px;color:var(--quiet);text-align:center;line-height:1.6}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:640px){
+  .wrap{padding:0 12px}
+  .tabs{width:100%;justify-content:space-between;order:3}
+  .tab{flex:1;padding:10px 8px}
+  .side{min-height:300px;padding:14px}
+  .feed{max-height:34vh}
+  .talk{min-height:64px;font-size:17px}
+  .chip.lat{display:none}
+}
+@media (prefers-reduced-motion:reduce){.dot.live{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></span>Hablia</div>
+    <div class="tabs" role="tablist" aria-label="Modo de traducción">
+      <button class="tab" role="tab" id="tab-duo" aria-controls="view-duo" aria-selected="true">Presencial</button>
+      <button class="tab" role="tab" id="tab-live" aria-controls="view-live" aria-selected="false">En vivo</button>
+      <button class="tab" role="tab" id="tab-ear" aria-controls="view-live" aria-selected="false">Auriculares</button>
+    </div>
+    <div class="tools">
+      <button class="icon-btn" id="btnHistory" aria-label="Historial"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+      <button class="icon-btn" id="btnTheme" aria-label="Cambiar tema claro u oscuro"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg></button>
+      <button class="icon-btn" id="btnSettings" aria-label="Ajustes"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </header>
+
+  <div id="unsupported" class="notice hidden" role="alert"></div>
+
+  <div class="status" aria-live="polite">
+    <div class="status-left"><span class="dot" id="micDot" aria-hidden="true"></span><span id="statusText">Micrófono apagado</span></div>
+    <div class="row" style="gap:8px">
+      <span class="chip" id="engineChip">Motor: comprobando…</span>
+      <span class="chip lat" id="latChip">Latencia: —</span>
+    </div>
+  </div>
+
+  <!-- PRESENCIAL -->
+  <section id="view-duo" role="tabpanel" aria-labelledby="tab-duo">
+    <div class="duo">
+      <div class="side a" id="sideA">
+        <div class="side-head"><h2>PERSONA A · ESPAÑOL</h2><span class="chip">Escucha en inglés</span></div>
+        <div class="feed" id="feedA" aria-live="polite"><p class="empty">Toca el botón y habla en español. Tu frase se traducirá y se dirá en inglés.</p></div>
+        <button class="talk" id="talkA" data-side="A"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Hablar en español</span></button>
+      </div>
+      <div class="side b" id="sideB">
+        <div class="side-head"><h2>PERSON B · ENGLISH</h2><span class="chip">Hears Spanish</span></div>
+        <div class="feed" id="feedB" aria-live="polite"><p class="empty">Tap the button and speak English. It will be translated and spoken in Spanish.</p></div>
+        <button class="talk" id="talkB" data-side="B"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Speak English</span></button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="ghost" id="btnFlip" aria-pressed="false">Girar panel B (teléfono entre dos)</button>
+      <button class="ghost danger" id="btnClearDuo">Borrar conversación</button>
+    </div>
+  </section>
+
+  <!-- EN VIVO / AURICULARES -->
+  <section id="view-live" class="hidden" role="tabpanel">
+    <div id="earNotice" class="notice hidden"><strong>Modo auriculares:</strong> conecta tus auriculares Bluetooth. El micrófono del teléfono escucha a la otra persona y tú oyes la traducción en tus auriculares. Para mejor calidad, usa el micrófono del teléfono y no el de los auriculares.</div>
+    <div class="live">
+      <div class="langbar">
+        <label class="sr" for="srcLang">Idioma que se escucha</label>
+        <select class="sel" id="srcLang"><option value="es">Español</option><option value="en">Inglés</option></select>
+        <button class="icon-btn" id="btnSwap" aria-label="Intercambiar idiomas"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg></button>
+        <label class="sr" for="dstLang">Idioma de la traducción</label>
+        <select class="sel" id="dstLang"><option value="en">Inglés</option><option value="es">Español</option></select>
+        <label class="check" style="align-items:center;margin-left:8px"><input type="checkbox" id="speakOut" checked> Leer en voz alta</label>
+      </div>
+      <div class="feed big" id="feedLive" aria-live="polite"><p class="empty">Toca el micrófono. La app escuchará sin parar y traducirá cada frase al terminar.</p></div>
+      <div class="mic-wrap">
+        <button class="mic" id="micLive" aria-pressed="false" aria-label="Activar micrófono"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <span class="mic-label" id="micLiveLabel">Toca para empezar</span>
+      </div>
+      <div class="row"><button class="ghost danger" id="btnClearLive">Borrar conversación</button></div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    No grabamos audio. El historial solo se guarda en este dispositivo y solo si lo activas en Ajustes.<br>
+    Funciona mejor en Chrome o Edge de escritorio y en Chrome para Android. Requiere HTTPS y permiso de micrófono.
+  </footer>
+</div>
+
+<!-- AJUSTES -->
+<dialog id="dlgSettings" aria-labelledby="setTitle">
+  <form method="dialog" class="dlg" id="setForm">
+    <h2 id="setTitle">Ajustes</h2>
+    <div class="field">
+      <label for="engine">Motor de traducción</label>
+      <select id="engine">
+        <option value="auto">Automático (recomendado)</option>
+        <option value="chrome">Chrome integrado (gratis, en el dispositivo)</option>
+        <option value="openai">OpenAI (tu clave)</option>
+        <option value="free">Servicio gratuito MyMemory</option>
+      </select>
+      <small id="engineHelp">Automático usa Chrome integrado si está disponible, luego OpenAI si pusiste una clave, y al final el servicio gratuito.</small>
+    </div>
+    <div class="field">
+      <label for="oaKey">Clave de API de OpenAI (opcional)</label>
+      <input type="password" id="oaKey" autocomplete="off" placeholder="sk-...">
+      <small>Se guarda solo en este navegador. Para el producto final la clave irá en el servidor, nunca en el navegador.</small>
+    </div>
+    <div class="field">
+      <label for="oaModel">Modelo de OpenAI</label>
+      <input type="text" id="oaModel" value="gpt-4o-mini">
+    </div>
+    <div class="field">
+      <label for="voiceEs">Voz en español</label>
+      <select id="voiceEs"></select>
+    </div>
+    <div class="field">
+      <label for="voiceEn">Voz en inglés</label>
+      <select id="voiceEn"></select>
+    </div>
+    <div class="field">
+      <label for="rate">Velocidad de la voz: <span id="rateVal">1.0</span></label>
+      <input type="range" id="rate" min="0.7" max="1.4" step="0.05" value="1">
+    </div>
+    <label class="check"><input type="checkbox" id="saveHist"> Guardar conversaciones en el historial de este dispositivo</label>
+    <div class="dlg-foot">
+      <button class="ghost" value="cancel" type="submit">Cerrar</button>
+      <button class="primary" id="saveSettings" value="save" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- HISTORIAL -->
+<dialog id="dlgHistory" aria-labelledby="histTitle">
+  <div class="dlg">
+    <h2 id="histTitle">Historial</h2>
+    <p id="histInfo" style="margin:0;color:var(--quiet);font-size:14px"></p>
+    <div id="histList" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="dlg-foot">
+      <button class="ghost" id="histExport">Exportar .txt</button>
+      <button class="ghost danger" id="histDelete">Borrar todo</button>
+      <button class="primary" id="histClose">Cerrar</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const LANG = { es: { stt: 'es-MX', name: 'Español' }, en: { stt: 'en-US', name: 'Inglés' } };
+
+  /* ---------- Almacenamiento seguro ---------- */
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('hablia_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('hablia_' + k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem('hablia_' + k); } catch (e) {} }
+  };
+  const settings = Object.assign({ engine: 'auto', oaKey: '', oaModel: 'gpt-4o-mini', voiceEs: '', voiceEn: '', rate: 1, saveHist: false, theme: 'dark' }, store.get('settings', {}));
+  document.documentElement.dataset.theme = settings.theme;
+
+  /* ---------- Soporte del navegador ---------- */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const hasTTS = 'speechSynthesis' in window;
+  const problems = [];
+  if (!SR) problems.push('Este navegador no tiene reconocimiento de voz. Usa Chrome o Edge (escritorio o Android) o Safari.');
+  if (!window.isSecureContext) problems.push('La página debe abrirse con HTTPS (o localhost) para usar el micrófono.');
+  if (problems.length) { const n = $('unsupported'); n.textContent = problems.join(' '); n.classList.remove('hidden'); }
+
+  /* ---------- Motores de traducción ---------- */
+  const chromeTranslators = {};
+  const hasChromeTr = 'Translator' in self;
+  async function chromeAvailable(from, to) {
+    if (!hasChromeTr) return false;
+    try { const a = await Translator.availability({ sourceLanguage: from, targetLanguage: to }); return a !== 'unavailable'; } catch (e) { return false; }
+  }
+  async function getChromeTranslator(from, to) {
+    const key = from + '>' + to;
+    if (!chromeTranslators[key]) {
+      chromeTranslators[key] = Translator.create({
+        sourceLanguage: from, targetLanguage: to,
+        monitor(m) { m.addEventListener('downloadprogress', (e) => setStatus('Descargando idioma ' + Math.round(e.loaded * 100) + '%…')); }
+      }).catch((err) => { delete chromeTranslators[key]; throw err; });
+    }
+    return chromeTranslators[key];
+  }
+  // Prepara los traductores de Chrome dentro de un clic (Chrome exige un gesto del usuario para descargar el modelo).
+  function warmChrome() {
+    if (!hasChromeTr || settings.engine === 'openai' || settings.engine === 'free') return;
+    getChromeTranslator('es', 'en').catch(() => {});
+    getChromeTranslator('en', 'es').catch(() => {});
+  }
+  async function trChrome(text, from, to) { const t = await getChromeTranslator(from, to); return t.translate(text); }
+  async function trOpenAI(text, from, to) {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + settings.oaKey },
+      body: JSON.stringify({
+        model: settings.oaModel || 'gpt-4o-mini', temperature: 0,
+        messages: [
+          { role: 'system', content: 'You are a real-time interpreter. Translate the user message from ' + LANG[from].name + ' to ' + LANG[to].name + '. Keep the tone natural and conversational. Output only the translation, nothing else.' },
+          { role: 'user', content: text }
+        ]
+      })
+    });
+    if (!res.ok) throw new Error('OpenAI ' + res.status);
+    const j = await res.json();
+    return (j.choices && j.choices[0] && j.choices[0].message.content || '').trim();
+  }
+  async function trFree(text, from, to) {
+    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + from + '|' + to;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('MyMemory ' + res.status);
+    const j = await res.json();
+    if (j.responseStatus && Number(j.responseStatus) !== 200) throw new Error('MyMemory ' + j.responseStatus);
+    return j.responseData.translatedText;
+  }
+  async function engineOrder(from, to) {
+    const e = settings.engine;
+    if (e === 'chrome') return ['chrome'];
+    if (e === 'openai') return ['openai'];
+    if (e === 'free') return ['free'];
+    const order = [];
+    if (await chromeAvailable(from, to)) order.push('chrome');
+    if (settings.oaKey) order.push('openai');
+    order.push('free');
+    return order;
+  }
+  const ENGINE_NAMES = { chrome: 'Chrome integrado', openai: 'OpenAI', free: 'MyMemory' };
+  async function translate(text, from, to) {
+    const order = await engineOrder(from, to);
+    let lastErr;
+    for (const eng of order) {
+      try {
+        const out = eng === 'chrome' ? await trChrome(text, from, to) : eng === 'openai' ? await trOpenAI(text, from, to) : await trFree(text, from, to);
+        if (out) { showEngine(eng, true); return { text: out, engine: eng }; }
+      } catch (err) { lastErr = err; }
+    }
+    showEngine(order[order.length - 1], false);
+    throw lastErr || new Error('Sin motor de traducción');
+  }
+  function showEngine(eng, ok) {
+    const c = $('engineChip');
+    c.textContent = 'Motor: ' + ENGINE_NAMES[eng] + (ok ? '' : ' (error)');
+    c.className = 'chip ' + (ok ? 'engine-ok' : 'engine-warn');
+  }
+  async function initEngineChip() {
+    const order = await engineOrder('es', 'en');
+    $('engineChip').textContent = 'Motor: ' + ENGINE_NAMES[order[0]];
+  }
+
+  /* ---------- Voz (TTS) ---------- */
+  let voices = [];
+  function loadVoices() {
+    if (!hasTTS) return;
+    voices = speechSynthesis.getVoices();
+    fillVoiceSelect($('voiceEs'), 'es', settings.voiceEs);
+    fillVoiceSelect($('voiceEn'), 'en', settings.voiceEn);
+  }
+  function fillVoiceSelect(sel, lang, current) {
+    sel.textContent = '';
+    const def = document.createElement('option'); def.value = ''; def.textContent = 'Automática'; sel.appendChild(def);
+    voices.filter(v => v.lang.toLowerCase().startsWith(lang)).forEach(v => {
+      const o = document.createElement('option'); o.value = v.name; o.textContent = v.name + ' (' + v.lang + ')';
+      if (v.name === current) o.selected = true; sel.appendChild(o);
+    });
+  }
+  function pickVoice(lang) {
+    const wanted = lang === 'es' ? settings.voiceEs : settings.voiceEn;
+    const list = voices.filter(v => v.lang.toLowerCase().startsWith(lang));
+    return list.find(v => v.name === wanted) || list.find(v => /natural|neural|google|premium|enhanced/i.test(v.name)) || list[0] || null;
+  }
+  let speaking = false;
+  function speak(text, lang, onStart) {
+    return new Promise((resolve) => {
+      if (!hasTTS || !text) { resolve(); return; }
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = LANG[lang].stt; const v = pickVoice(lang); if (v) u.voice = v;
+      u.rate = Number(settings.rate) || 1;
+      u.onstart = () => { speaking = true; if (onStart) onStart(); };
+      const done = () => { speaking = false; resolve(); };
+      u.onend = done; u.onerror = done;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    });
+  }
+  if (hasTTS) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+
+  /* ---------- Estado e interfaz ---------- */
+  function setStatus(text, live) {
+    $('statusText').textContent = text;
+    if (live !== undefined) $('micDot').classList.toggle('live', !!live);
+  }
+  function setLatency(trMs, voiceMs) {
+    $('latChip').textContent = 'Latencia: traducción ' + trMs + ' ms' + (voiceMs != null ? ' · voz ' + voiceMs + ' ms' : '');
+  }
+  function clearEmpty(feed) { const e = feed.querySelector('.empty'); if (e) e.remove(); }
+  function addMsg(feed, cls) {
+    clearEmpty(feed);
+    const box = document.createElement('div'); box.className = 'msg ' + (cls || '');
+    const o = document.createElement('p'); o.className = 'orig';
+    const t = document.createElement('p'); t.className = 'tr';
+    const m = document.createElement('p'); m.className = 'meta';
+    box.append(o, t, m); feed.appendChild(box); feed.scrollTop = feed.scrollHeight;
+    return { box, o, t, m };
+  }
+  function resetFeed(feed, text) { feed.textContent = ''; const p = document.createElement('p'); p.className = 'empty'; p.textContent = text; feed.appendChild(p); }
+
+  /* ---------- Historial ---------- */
+  const session = [];
+  function record(entry) {
+    session.push(entry);
+    if (settings.saveHist) { const h = store.get('history', []); h.push(entry); store.set('history', h.slice(-500)); }
+  }
+  function renderHistory() {
+    const list = $('histList'); list.textContent = '';
+    const h = settings.saveHist ? store.get('history', []) : session;
+    $('histInfo').textContent = settings.saveHist ? 'Guardado en este dispositivo (' + h.length + ' frases).' : 'El guardado está apagado: se muestra solo esta sesión. Puedes activarlo en Ajustes.';
+    if (!h.length) { const p = document.createElement('p'); p.style.color = 'var(--quiet)'; p.textContent = 'Todavía no hay frases.'; list.appendChild(p); return; }
+    h.slice().reverse().forEach(e => {
+      const d = document.createElement('div'); d.className = 'hist-item';
+      const a = document.createElement('p'); a.textContent = e.text;
+      const b = document.createElement('p'); b.className = 'tr'; b.textContent = '→ ' + e.tr;
+      const c = document.createElement('p'); c.className = 'meta'; c.textContent = new Date(e.ts).toLocaleString('es') + ' · ' + LANG[e.from].name + ' → ' + LANG[e.to].name + (e.ms ? ' · ' + e.ms + ' ms' : '');
+      d.append(a, b, c); list.appendChild(d);
+    });
+  }
+
+  /* ---------- Reconocimiento de voz ---------- */
+  let rec = null, recActive = false, wantLive = false, liveLang = 'es', duoSide = null;
+  function makeRec(lang, continuous) {
+    const r = new SR();
+    r.lang = LANG[lang].stt; r.interimResults = true; r.continuous = continuous; r.maxAlternatives = 1;
+    return r;
+  }
+  function stopRec() { recActive = false; if (rec) { try { rec.onend = null; rec.abort(); } catch (e) {} rec = null; } }
+
+  // Pipeline: texto final → traducir → mostrar → hablar
+  async function pipeline({ text, from, to, feed, ui, speakIt, otherFeed }) {
+    const t0 = performance.now();
+    ui.o.textContent = text; ui.t.textContent = 'Traduciendo…'; ui.box.classList.remove('interim');
+    let mirror = null;
+    if (otherFeed) { mirror = addMsg(otherFeed, 'out'); mirror.o.textContent = '…'; mirror.t.textContent = text; }
+    try {
+      const r = await translate(text, from, to);
+      const trMs = Math.round(performance.now() - t0);
+      ui.t.textContent = '→ ' + r.text;
+      ui.m.textContent = ENGINE_NAMES[r.engine] + ' · ' + trMs + ' ms';
+      if (mirror) { mirror.o.textContent = r.text; mirror.m.textContent = 'Original: ' + LANG[from].name; }
+      setLatency(trMs);
+      record({ ts: Date.now(), from, to, text, tr: r.text, ms: trMs });
+      if (speakIt) {
+        await speak(r.text, to, () => setLatency(trMs, Math.round(performance.now() - t0)));
+      }
+    } catch (err) {
+      ui.t.textContent = 'No se pudo traducir. Revisa la conexión o cambia el motor en Ajustes.';
+      if (mirror) mirror.box.remove();
+    }
+  }
+
+  /* ----- Modo presencial (pulsar para hablar) ----- */
+  function duoButtons(activeSide) {
+    ['A', 'B'].forEach(s => {
+      const b = $('talk' + s); const on = s === activeSide;
+      b.classList.toggle('on', on); b.disabled = !!activeSide && !on;
+      b.querySelector('span').textContent = on ? (s === 'A' ? 'Escuchando… toca para parar' : 'Listening… tap to stop') : (s === 'A' ? 'Hablar en español' : 'Speak English');
+    });
+  }
+  function startDuo(side) {
+    if (!SR) return;
+    warmChrome();
+    if (duoSide === side) { stopRec(); duoSide = null; duoButtons(null); setStatus('Micrófono apagado', false); return; }
+    stopRec(); if (hasTTS) speechSynthesis.cancel();
+    duoSide = side;
+    const from = side === 'A' ? 'es' : 'en', to = side === 'A' ? 'en' : 'es';
+    const feed = side === 'A' ? $('feedA') : $('feedB');
+    const other = side === 'A' ? $('feedB') : $('feedA');
+    let ui = null, finalText = '';
+    rec = makeRec(from, false);
+    rec.onresult = (ev) => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const tr = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalText += tr; else interim += tr;
+      }
+      if (!ui) ui = addMsg(feed, 'interim');
+      ui.o.textContent = (finalText + ' ' + interim).trim();
+      feed.scrollTop = feed.scrollHeight;
+    };
+    rec.onerror = (ev) => handleRecError(ev);
+    rec.onend = () => {
+      rec = null; duoSide = null; duoButtons(null); setStatus('Micrófono apagado', false);
+      const text = finalText.trim() || (ui ? ui.o.textContent.trim() : '');
+      if (text) pipeline({ text, from, to, feed, ui: ui || addMsg(feed), speakIt: true, otherFeed: other });
+      else if (ui) ui.box.remove();
+    };
+    try { rec.start(); recActive = true; duoButtons(side); setStatus(side === 'A' ? 'Escuchando a la Persona A (español)' : 'Listening to Person B (English)', true); }
+    catch (e) { duoSide = null; duoButtons(null); }
+  }
+  $('talkA').addEventListener('click', () => startDuo('A'));
+  $('talkB').addEventListener('click', () => startDuo('B'));
+  $('btnFlip').addEventListener('click', (e) => {
+    const on = $('sideB').classList.toggle('flipped'); e.currentTarget.setAttribute('aria-pressed', on);
+  });
+  $('btnClearDuo').addEventListener('click', () => {
+    resetFeed($('feedA'), 'Toca el botón y habla en español. Tu frase se traducirá y se dirá en inglés.');
+    resetFeed($('feedB'), 'Tap the button and speak English. It will be translated and spoken in Spanish.');
+    session.length = 0;
+  });
+
+  /* ----- Modo en vivo / auriculares (continuo) ----- */
+  let liveUi = null, liveFinal = '';
+  const queue = []; let busy = false;
+  async function runQueue() {
+    if (busy) return; busy = true;
+    while (queue.length) {
+      const job = queue.shift();
+      const speakIt = $('speakOut').checked;
+      if (speakIt) pauseLive();
+      await pipeline(job.payload(speakIt));
+      if (speakIt) resumeLive();
+    }
+    busy = false;
+  }
+  let pausedForTTS = false;
+  function pauseLive() { if (rec && wantLive) { pausedForTTS = true; try { rec.onend = null; rec.abort(); } catch (e) {} rec = null; setStatus('Hablando la traducción…', true); } }
+  function resumeLive() { if (wantLive && pausedForTTS) { pausedForTTS = false; startLiveRec(); } }
+  function startLiveRec() {
+    const from = $('srcLang').value, to = $('dstLang').value, feed = $('feedLive');
+    liveLang = from; liveFinal = ''; liveUi = null;
+    rec = makeRec(from, true);
+    rec.onresult = (ev) => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const tr = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) {
+          const text = (liveFinal + tr).trim(); liveFinal = '';
+          if (!text) continue;
+          const ui = liveUi || addMsg(feed, 'interim'); liveUi = null;
+          ui.o.textContent = text;
+          queue.push({ payload: (speakIt) => ({ text, from, to, feed, ui, speakIt }) });
+          runQueue();
+        } else interim += tr;
+      }
+      if (interim) { if (!liveUi) liveUi = addMsg(feed, 'interim'); liveUi.o.textContent = interim; liveUi.t.textContent = ''; feed.scrollTop = feed.scrollHeight; }
+    };
+    rec.onerror = (ev) => handleRecError(ev);
+    rec.onend = () => { rec = null; if (wantLive && !pausedForTTS) setTimeout(() => { if (wantLive && !rec && !pausedForTTS) startLiveRec(); }, 250); };
+    try { rec.start(); recActive = true; setStatus('Escuchando en ' + LANG[from].name.toLowerCase() + '…', true); } catch (e) {}
+  }
+  function setLiveUi(on) {
+    const m = $('micLive'); m.classList.toggle('on', on); m.setAttribute('aria-pressed', on);
+    m.setAttribute('aria-label', on ? 'Detener micrófono' : 'Activar micrófono');
+    $('micLiveLabel').textContent = on ? 'Escuchando… toca para parar' : 'Toca para empezar';
+  }
+  $('micLive').addEventListener('click', () => {
+    if (!SR) return;
+    warmChrome();
+    if (wantLive) { wantLive = false; pausedForTTS = false; stopRec(); setLiveUi(false); setStatus('Micrófono apagado', false); if (liveUi) { liveUi.box.remove(); liveUi = null; } return; }
+    stopRec(); duoSide = null; duoButtons(null);
+    wantLive = true; setLiveUi(true); startLiveRec();
+  });
+  function syncLangs(changed) {
+    const s = $('srcLang'), d = $('dstLang');
+    if (s.value === d.value) { if (changed === 's') d.value = s.value === 'es' ? 'en' : 'es'; else s.value = d.value === 'es' ? 'en' : 'es'; }
+    if (wantLive) { stopRec(); startLiveRec(); }
+  }
+  $('srcLang').addEventListener('change', () => syncLangs('s'));
+  $('dstLang').addEventListener('change', () => syncLangs('d'));
+  $('btnSwap').addEventListener('click', () => { const s = $('srcLang'), d = $('dstLang'); const t = s.value; s.value = d.value; d.value = t; syncLangs('s'); });
+  $('btnClearLive').addEventListener('click', () => { resetFeed($('feedLive'), 'Toca el micrófono. La app escuchará sin parar y traducirá cada frase al terminar.'); session.length = 0; });
+
+  function handleRecError(ev) {
+    const map = {
+      'not-allowed': 'Permiso de micrófono denegado. Actívalo en la barra de direcciones del navegador.',
+      'service-not-allowed': 'El navegador no permite el reconocimiento de voz en esta página.',
+      'audio-capture': 'No se encontró un micrófono.',
+      'network': 'Sin conexión con el servicio de reconocimiento de voz.'
+    };
+    if (map[ev.error]) { wantLive = false; setLiveUi(false); setStatus(map[ev.error], false); }
+  }
+
+  /* ---------- Pestañas ---------- */
+  function setMode(mode) {
+    ['duo', 'live', 'ear'].forEach(m => $('tab-' + m).setAttribute('aria-selected', m === mode));
+    $('view-duo').classList.toggle('hidden', mode !== 'duo');
+    $('view-live').classList.toggle('hidden', mode === 'duo');
+    $('view-live').setAttribute('aria-labelledby', 'tab-' + (mode === 'ear' ? 'ear' : 'live'));
+    $('earNotice').classList.toggle('hidden', mode !== 'ear');
+    if (mode === 'ear') { $('srcLang').value = 'en'; $('dstLang').value = 'es'; $('speakOut').checked = true; }
+    if (mode === 'live') { $('srcLang').value = 'es'; $('dstLang').value = 'en'; }
+    stopRec(); wantLive = false; pausedForTTS = false; setLiveUi(false); duoSide = null; duoButtons(null); setStatus('Micrófono apagado', false);
+    store.set('mode', mode);
+  }
+  $('tab-duo').addEventListener('click', () => setMode('duo'));
+  $('tab-live').addEventListener('click', () => setMode('live'));
+  $('tab-ear').addEventListener('click', () => setMode('ear'));
+  document.querySelector('.tabs').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const tabs = [...document.querySelectorAll('.tab')]; const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); n.click();
+  });
+
+  /* ---------- Ajustes, tema e historial ---------- */
+  $('btnTheme').addEventListener('click', () => { settings.theme = settings.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = settings.theme; store.set('settings', settings); });
+  $('btnSettings').addEventListener('click', () => {
+    $('engine').value = settings.engine; $('oaKey').value = settings.oaKey; $('oaModel').value = settings.oaModel;
+    $('rate').value = settings.rate; $('rateVal').textContent = Number(settings.rate).toFixed(2); $('saveHist').checked = settings.saveHist;
+    loadVoices(); $('dlgSettings').showModal();
+  });
+  $('rate').addEventListener('input', (e) => { $('rateVal').textContent = Number(e.target.value).toFixed(2); });
+  $('setForm').addEventListener('submit', (e) => {
+    if (e.submitter && e.submitter.value !== 'save') return;
+    settings.engine = $('engine').value; settings.oaKey = $('oaKey').value.trim(); settings.oaModel = $('oaModel').value.trim() || 'gpt-4o-mini';
+    settings.voiceEs = $('voiceEs').value; settings.voiceEn = $('voiceEn').value; settings.rate = Number($('rate').value);
+    const wasSaving = settings.saveHist; settings.saveHist = $('saveHist').checked;
+    if (settings.saveHist && !wasSaving) store.set('history', store.get('history', []).concat(session));
+    store.set('settings', settings); initEngineChip();
+  });
+  $('btnHistory').addEventListener('click', () => { renderHistory(); $('dlgHistory').showModal(); });
+  $('histClose').addEventListener('click', () => $('dlgHistory').close());
+  $('histDelete').addEventListener('click', () => { store.del('history'); session.length = 0; renderHistory(); });
+  $('histExport').addEventListener('click', () => {
+    const h = settings.saveHist ? store.get('history', []) : session;
+    const txt = h.map(e => '[' + new Date(e.ts).toLocaleString('es') + '] ' + e.text + '\n→ ' + e.tr).join('\n\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt || 'Sin frases.'], { type: 'text/plain' }));
+    a.download = 'hablia-historial.txt'; document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  /* ---------- Inicio ---------- */
+  const startMode = store.get('mode', 'duo');
+  setMode(['duo', 'live', 'ear'].includes(startMode) ? startMode : 'duo');
+  initEngineChip();
+  document.addEventListener('visibilitychange', () => { if (document.hidden && duoSide) { stopRec(); duoSide = null; duoButtons(null); } });
+})();
+</script>
+</body>
+</html>
